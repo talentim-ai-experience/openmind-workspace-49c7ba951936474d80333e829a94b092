@@ -55,6 +55,58 @@ describe('GitHub review metadata client', () => {
     expect(options.redirect).toBe('error');
   });
 
+  it('creates and applies the review label with repository-local requests', async () => {
+    const label = { name: 'review-ready', color: '0e8a16' };
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(null, { status: 404 }))
+      .mockResolvedValueOnce(Response.json(label))
+      .mockResolvedValueOnce(Response.json([label]))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }));
+    const api = client(fetchImpl);
+    await api.ensureLabel(label);
+    expect(await api.addLabel(1, label.name)).toEqual([label]);
+    await api.removeLabel(1, label.name);
+    expect(
+      fetchImpl.mock.calls.map(([url, options]) => [
+        new URL(url).pathname,
+        options.method,
+      ]),
+    ).toEqual([
+      [`/repos/${REPOSITORY}/labels/review-ready`, 'GET'],
+      [`/repos/${REPOSITORY}/labels`, 'POST'],
+      [`/repos/${REPOSITORY}/issues/1/labels`, 'POST'],
+      [`/repos/${REPOSITORY}/issues/1/labels/review-ready`, 'DELETE'],
+    ]);
+  });
+
+  it('creates or updates the recorded review request comment in the repository', async () => {
+    const fetchImpl = vi
+      .fn()
+      .mockImplementation(async () => Response.json({ id: 1 }));
+    const api = client(fetchImpl);
+    await api.writePullComment(2, undefined, 'Request record');
+    await api.writePullComment(2, 1, 'Updated record');
+    expect(
+      fetchImpl.mock.calls.map(([url, options]) => [
+        new URL(url).pathname,
+        options.method,
+        JSON.parse(options.body),
+      ]),
+    ).toEqual([
+      [
+        `/repos/${REPOSITORY}/issues/2/comments`,
+        'POST',
+        { body: 'Request record' },
+      ],
+      [
+        `/repos/${REPOSITORY}/issues/comments/1`,
+        'PATCH',
+        { body: 'Updated record' },
+      ],
+    ]);
+  });
+
   it('retries a transient response once without exposing response bodies', async () => {
     const fetchImpl = vi
       .fn()

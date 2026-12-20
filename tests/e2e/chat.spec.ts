@@ -37,8 +37,14 @@ test('keeps context in memory and clears it on refresh without losing the sessio
   await expect(
     page.getByText('A fresh perspective, one step at a time.'),
   ).toBeVisible();
-  const helpful = page.getByRole('button', { name: 'Helpful response' });
-  const unhelpful = page.getByRole('button', { name: 'Unhelpful response' });
+  const helpful = page.getByRole('button', {
+    name: 'Helpful response',
+    exact: true,
+  });
+  const unhelpful = page.getByRole('button', {
+    name: 'Unhelpful response',
+    exact: true,
+  });
   await expect(helpful).toHaveAttribute('aria-pressed', 'false');
   await expect(unhelpful).toHaveAttribute('aria-pressed', 'false');
   await composer.focus();

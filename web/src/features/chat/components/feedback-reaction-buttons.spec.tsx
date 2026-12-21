@@ -27,6 +27,7 @@ describe('feedback reactions', () => {
     expect(unhelpful.getAttribute('aria-pressed')).toBe('true');
 
     fireEvent.click(unhelpful);
+    expect(helpful.getAttribute('aria-pressed')).toBe('false');
     expect(unhelpful.getAttribute('aria-pressed')).toBe('false');
   });
 
